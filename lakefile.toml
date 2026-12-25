@@ -1,0 +1,21 @@
+name = "dolev_yao"
+version = "0.1.0"
+description = "Theorem 1 of Dolev and Yao (1983): the characterization of secure two-party cascade protocols"
+keywords = ["cryptography", "protocols", "security", "dolev-yao", "free-group"]
+homepage = "https://github.com/rodrigobnogueira/dolev-yao-lean"
+license = "Apache-2.0"
+defaultTargets = ["DolevYao1983"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "DolevYao1983"
