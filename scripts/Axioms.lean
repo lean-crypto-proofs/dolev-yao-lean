@@ -12,6 +12,8 @@ ones, for example through `sorry` or `native_decide`. -/
 open Lean
 
 #print axioms DolevYao1983.theorem1
+#print axioms DolevYao1983.theorem2
+#print axioms DolevYao1983.theorem6
 
 run_cmd do
   let env ← getEnv

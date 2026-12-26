@@ -371,16 +371,16 @@ theorem gen_props {T : Protocol} (hb : T.SymBalanced) {z a : U} (haz : a ≠ z) 
       · exact hmem hd
       · exact hva h
 
-/-- If `T` is balanced, the reduced form of every word the saboteur `Z` can apply is `Good` with
-respect to every `A ≠ Z`. -/
-theorem good_toWord [DecidableEq U] {T : Protocol} (hb : T.SymBalanced) {z a : U} (haz : a ≠ z)
-    {γ : List (Op U)} (hγ : γ ∈ T.admissible z) : Good a (FreeGroup.mk γ).toWord := by
-  obtain ⟨L, rfl, hL⟩ := mem_admissible.1 hγ
-  clear hγ
+/-- A product of reduced words is `Good` if each of them either has no `D_A` or has no cut and the
+balancing property with respect to `A`. -/
+theorem good_flatten [DecidableEq U] {a : U} {L : List (List (Op U))}
+    (hL : ∀ w ∈ L, FreeGroup.IsReduced w ∧ (D a ∉ w ∨ (SepFree a w ∧ Balancing w a))) :
+    Good a (reduce L.flatten) := by
+  rw [← toWord_mk]
   induction L using List.reverseRecOn with
   | nil => simpa [← one_eq_mk] using good_nil a
   | append_singleton L w ih =>
-    obtain ⟨hwr, hw⟩ := gen_props hb haz (hL w (by simp))
+    obtain ⟨hwr, hw⟩ := hL w (by simp)
     have ih := ih fun g hg => hL g (by simp [hg])
     rw [List.flatten_append, List.flatten_singleton, ← mul_mk]
     obtain ⟨P, C, Q, h1, h2, h3⟩ := toWord_mul_eq (FreeGroup.mk L.flatten) (FreeGroup.mk w)
@@ -390,12 +390,19 @@ theorem good_toWord [DecidableEq U] {T : Protocol} (hb : T.SymBalanced) {z a : U
     refine good_mul (h1 ▸ isReduced_toWord) ih ?_
     rwa [← h2]
 
+/-- If `T` is balanced, the reduced form of every word the saboteur `Z` can apply is `Good` with
+respect to every `A ≠ Z`. -/
+theorem good_reduce [DecidableEq U] {T : Protocol} (hb : T.SymBalanced) {z a : U} (haz : a ≠ z)
+    {γ : List (Op U)} (hγ : γ ∈ T.admissible z) : Good a (reduce γ) := by
+  obtain ⟨L, rfl, hL⟩ := mem_admissible.1 hγ
+  exact good_flatten fun w hw => gen_props hb haz (hL w hw)
+
 /-- **Lemma 1** (Dolev and Yao). If `T` is balanced, the reduced form of every word the saboteur
 `Z` can apply has the balancing property with respect to every `A ≠ Z`. -/
 theorem lemma1 [DecidableEq U] {T : Protocol} {x y : U} (hxy : x ≠ y) (hb : T.Balanced x y)
     {z a : U} (haz : a ≠ z) {γ : List (Op U)} (hγ : γ ∈ T.admissible z) :
     Balancing (reduce γ) a :=
-  (good_toWord ((balanced_iff hxy).1 hb) haz hγ).balancing
+  (good_reduce ((balanced_iff hxy).1 hb) haz hγ).balancing
 
 /-! ## Messages -/
 

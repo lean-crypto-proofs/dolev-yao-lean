@@ -8,4 +8,6 @@ module
 public import DolevYao1983.Model
 public import DolevYao1983.Words
 public import DolevYao1983.Theorem1
+public import DolevYao1983.Theorem2
+public import DolevYao1983.Theorem6
 public import DolevYao1983.Examples

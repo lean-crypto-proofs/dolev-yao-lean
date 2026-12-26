@@ -1,6 +1,6 @@
 # Dolev-Yao cascade protocols in Lean 4
 
-A Lean 4 and Mathlib proof of Theorem 1 of
+Lean 4 and Mathlib proofs of the theorems on cascade protocols (Theorems 1, 2 and 6) of
 
 > D. Dolev and A. C. Yao, *On the security of public key protocols*, IEEE Transactions on
 > Information Theory 29(2), 1983, pp. 198-208.
@@ -9,8 +9,9 @@ A Lean 4 and Mathlib proof of Theorem 1 of
 In a two-party cascade protocol, users `X` and `Y` exchange a secret by applying public-key
 encryptions `E_u` and decryptions `D_u` to it. A saboteur `Z` sees every message, can encrypt for
 anyone, can decrypt only with `D_Z`, and can make other users run protocol steps on messages of its
-choice. The protocol is secure if `Z` can never recover the plaintext. The theorem says that this
-can be read off the protocol:
+choice. The protocol is secure if `Z` can never recover the plaintext.
+
+**Theorem 1.** Security can be read off the protocol:
 
 > A two-party cascade protocol is secure if and only if
 > 1. its first message is encrypted with `E_X` or `E_Y`, and
@@ -22,29 +23,53 @@ theorem theorem1 (T : Protocol) (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x) (hzy
     T.Secure x y z ↔ T.InitialCondition x y ∧ T.Balanced x y
 ```
 
+**Theorem 2.** If `X` and `Y` can each decrypt some message of the protocol (it is *doubly
+verified*), the protocol is insecure.
+
+```lean
+theorem theorem2 [DecidableEq U] (T : Protocol) (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x)
+    (hzy : z ≠ y) (h : T.DoublyVerified x y) : ¬ T.Secure x y z
+```
+
+**Theorem 6.** An *impatient* saboteur starts conversations but does not wait to be spoken to. A
+protocol is secure against it if and only if every message, in reduced form, is encrypted with `E_X`
+or `E_Y`, and every reply of `Y` that decrypts with `D_Y` also encrypts with `E_Y`.
+
+```lean
+theorem theorem6 [DecidableEq U] (T : Protocol) (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x)
+    (hzy : z ≠ y) :
+    T.ImpatientSecure x y z ↔ T.MessagesEncrypted x y ∧ T.RepliesBalanced x y
+```
+
 ## Contents
 
 | File | Contents |
 |---|---|
-| [`Model.lean`](DolevYao1983/Model.lean) | Definitions 1-5 of the paper: protocols, messages, the saboteur's words, security, balance. To trust the result, read this file and the statement above. |
+| [`Model.lean`](DolevYao1983/Model.lean) | The paper's definitions: protocols, messages, the saboteur's words, security, balance, doubly verified protocols, the impatient saboteur. To trust the results, read this file and the statements above. |
 | [`Words.lean`](DolevYao1983/Words.lean) | General lemmas on reduced words of a free group |
-| [`Theorem1.lean`](DolevYao1983/Theorem1.lean) | The proof, including the paper's Lemma 1 (`lemma1`) |
-| [`Examples.lean`](DolevYao1983/Examples.lean) | The attack on the paper's Example 1, and a secure protocol |
+| [`Theorem1.lean`](DolevYao1983/Theorem1.lean) | Theorem 1 and the paper's Lemma 1 (`lemma1`) |
+| [`Theorem2.lean`](DolevYao1983/Theorem2.lean) | Theorem 2 |
+| [`Theorem6.lean`](DolevYao1983/Theorem6.lean) | Theorem 6 |
+| [`Examples.lean`](DolevYao1983/Examples.lean) | The attack on the paper's Example 1, a secure protocol, and one that is secure only against an impatient saboteur |
 
-## The proof
+## The proofs
 
 Operators are letters of Mathlib's `FreeGroup U`, so the cancellation `E_u D_u = D_u E_u = 1` and the
 uniqueness of reduced forms come from Mathlib.
 
-- **Secure implies 1 and 2.** If either condition fails, `Z` can build the inverse of the first
+- **Theorem 1, secure implies 1 and 2.** If either condition fails, `Z` can build the inverse of the first
   message, one letter at a time.
-- **1 and 2 imply secure.** The core is the paper's Lemma 1: the reduced form of any word `Z` can
+- **Theorem 1, 1 and 2 imply secure.** The core is the paper's Lemma 1: the reduced form of any word `Z` can
   apply holds `D_A`, for `A ≠ Z`, only if it also holds `E_A`. The paper proves it in Appendix I
   through a *linkage property* of arbitrary words. Here the invariant is stated on reduced words
   only: cut the word at every `D_u` with `u ≠ A`; each piece that holds `D_A` must hold `E_A`.
+- **Theorem 2** follows from Theorem 1 and Lemma 1, as in the paper.
+- **Theorem 6** differs from the paper in two ways. The impatient saboteur of `T` is treated as the
+  ordinary saboteur of `T` with every `αᵢ` emptied, so Lemma 1 applies to it directly. And in place of
+  the paper's Lemma 7, the proof shows that if a reduced word and its inverse both have the
+  invariant for `A`, the word has no operator of `A`, which avoids the paper's case split.
 
-The rest of the paper is not formalized: Theorem 2, name-stamp protocols (Section III) and the
-impatient saboteur (Section IV).
+Name-stamp protocols (Theorems 3 to 5) are not formalized.
 
 ## Build
 

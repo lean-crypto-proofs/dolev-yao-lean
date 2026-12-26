@@ -5,12 +5,16 @@ Authors: Rodrigo Nogueira
 -/
 module
 
-public import DolevYao1983.Theorem1
+public import DolevYao1983.Theorem2
+public import DolevYao1983.Theorem6
 
 /-!
 # Examples
 
-Example 1 of the paper, broken by an explicit attack and by `theorem1`, and a secure protocol.
+* Example 1 of the paper, broken by an explicit attack, by `theorem1` and, as the paper notes, by
+  `theorem2`.
+* A secure protocol.
+* A protocol that is secure against an impatient saboteur and insecure against a patient one.
 -/
 
 @[expose] public section
@@ -52,6 +56,23 @@ theorem example1_not_secure (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x) (hzy : z
   have := h 0 (by simp [example1])
   simp [Balancing, example1, word, Sym.inst, E, D, hxy.symm] at this
 
+/-- Example 1 is doubly verified: its reduced messages are `E_Y M` and `E_X M`. -/
+theorem example1_doublyVerified [DecidableEq U] (x y : U) : example1.DoublyVerified x y := by
+  refine ⟨⟨0, by decide, ?_⟩, 1, by decide, le_rfl, ?_⟩
+  · rw [(example1_messages x y).1, FreeGroup.IsReduced.singleton.reduce_eq]
+    simp
+  · have h : FreeGroup.reduce (example1.N x y 1 (by decide)) = [E x] := by
+      rw [(example1_messages x y).2, ← FreeGroup.IsReduced.singleton.reduce_eq (L := [E x])]
+      exact FreeGroup.reduce.eq_of_red (.single (FreeGroup.Red.Step.not (L₁ := [E x])))
+    rw [h]
+    simp
+
+/-- `theorem2` agrees too. -/
+theorem example1_not_secure' (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x) (hzy : z ≠ y) :
+    ¬ example1.Secure x y z := by
+  classical
+  exact theorem2 _ x y z hxy hzx hzy (example1_doublyVerified x y)
+
 /-- `α₁ = E_Y`, `β₁ = E_Y E_X D_Y`: the reply decrypts with `D_Y`, but also encrypts with `E_Y`. -/
 def secureExample : Protocol where
   α := [[.encY]]
@@ -72,5 +93,42 @@ theorem secureExample_secure (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x) (hzy : 
     subst this
     intro _
     simp [secureExample, word, Sym.inst]
+
+/-- `α₁ = E_Y`, `β₁ = E_X`, `α₂ = D_X`: `X` strips `E_X` from whatever it receives as a reply. -/
+def impatientExample : Protocol where
+  α := [[.encY], [.decX]]
+  β := [[.encX]]
+  α_pos := by simp
+  β_length := by simp
+  α_mem := by simp
+  β_mem := by simp
+  α_reduced := by simp
+  β_reduced := by simp
+
+/-- A saboteur that waits for `X` to start a conversation can use `α₂ = D_X`. -/
+theorem impatientExample_not_secure (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x) (hzy : z ≠ y) :
+    ¬ impatientExample.Secure x y z := by
+  rw [theorem1 _ x y z hxy hzx hzy]
+  rintro ⟨-, h, -⟩
+  have := h 1 (by simp [impatientExample]) le_rfl
+  simp [Balancing, impatientExample, word, Sym.inst, E, D] at this
+
+/-- An impatient saboteur cannot. -/
+theorem impatientExample_impatientSecure (x y z : U) (hxy : x ≠ y) (hzx : z ≠ x) (hzy : z ≠ y) :
+    impatientExample.ImpatientSecure x y z := by
+  classical
+  have h0 : impatientExample.N x y 0 (by decide) = [E y] := rfl
+  have h1 : impatientExample.N x y 1 (by decide) = [E x, E y] := rfl
+  have h2 : impatientExample.N x y 2 (by decide) = [D x, E x, E y] := rfl
+  rw [theorem6 _ x y z hxy hzx hzy]
+  refine ⟨fun m hm => Or.inr ?_, fun i hi => ?_⟩
+  · match m, hm with
+    | 0, _ => rw [h0]; simp [FreeGroup.reduce]
+    | 1, _ => rw [h1]; simp [FreeGroup.reduce, E, hxy]
+    | 2, _ => rw [h2]; simp [FreeGroup.reduce, E, D, hxy]
+    | m + 3, hm => exact absurd (show m + 3 < 3 from hm) (by omega)
+  · have : i = 0 := by simpa [impatientExample] using hi
+    subst this
+    simp [Balancing, impatientExample, word, Sym.inst]
 
 end DolevYao1983.Examples
