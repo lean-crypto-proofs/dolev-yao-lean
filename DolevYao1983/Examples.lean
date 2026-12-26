@@ -15,6 +15,7 @@ public import DolevYao1983.Theorem6
   `theorem2`.
 * A secure protocol.
 * A protocol that is secure against an impatient saboteur and insecure against a patient one.
+* Why Definition 1 has to ask for reduced words: Theorem 1 fails without it.
 -/
 
 @[expose] public section
@@ -130,5 +131,27 @@ theorem impatientExample_impatientSecure (x y z : U) (hxy : x ≠ y) (hzx : z �
   · have : i = 0 := by simpa [impatientExample] using hi
     subst this
     simp [Balancing, impatientExample, word, Sym.inst]
+
+/-- `E_Y D_Y D_Y`, a reply that is not in reduced form. Its reduced form is `D_Y`. -/
+def unreducedReply : List Sym := [.encY, .decY, .decY]
+
+/-- The words `E_B D_B D_B` that `unreducedReply` lets the saboteur apply: the `Σ₃` of a protocol
+with that reply. -/
+def unreducedSigma3 (U : Type*) : Language (Op U) :=
+  {w | ∃ a b : U, a ≠ b ∧ w = word unreducedReply a b}
+
+/-- Definition 1 asks for words in reduced form "for convenience", but Theorem 1 depends on it.
+Take `α₁ = E_Y` and `β₁ = E_Y D_Y D_Y`, which is not reduced. The first message is encrypted with
+`E_Y`, and `β₁` is balanced, because it contains `E_Y`. Still, the saboteur `Z` recovers the
+plaintext: `β₁(Z, Y) E_Y = E_Y D_Y D_Y E_Y` reduces to the empty word. -/
+theorem unreduced_balanced_and_insecure (x y z : U) (hzy : z ≠ y) :
+    E y ∈ word [.encY] x y ∧ Balancing (word unreducedReply x y) y ∧
+      ∃ γ ∈ KStar.kstar (Sigma1 z + unreducedSigma3 U),
+        FreeGroup.Red (γ ++ word [.encY] x y) [] := by
+  refine ⟨by simp [word, Sym.inst], fun _ => by simp [unreducedReply, word, Sym.inst],
+    word unreducedReply z y, ?_, ?_⟩
+  · refine Language.mem_kstar.2 ⟨[word unreducedReply z y], by simp, fun w hw => ?_⟩
+    exact Or.inr ⟨z, y, hzy, List.mem_singleton.1 hw⟩
+  · exact .head FreeGroup.Red.Step.cons_not (.head FreeGroup.Red.Step.cons_not .refl)
 
 end DolevYao1983.Examples
