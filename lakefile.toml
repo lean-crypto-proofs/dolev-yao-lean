@@ -2,7 +2,7 @@ name = "dolev_yao"
 version = "0.1.0"
 description = "The theorems of Dolev and Yao (1983) on the security of two-party cascade protocols"
 keywords = ["cryptography", "protocols", "security", "dolev-yao", "free-group"]
-homepage = "https://github.com/rodrigobnogueira/dolev-yao-lean"
+homepage = "https://github.com/lean-crypto-proofs/dolev-yao-lean"
 license = "Apache-2.0"
 defaultTargets = ["DolevYao1983"]
 

@@ -111,7 +111,7 @@ To use it in another project, add to `lakefile.toml`:
 ```toml
 [[require]]
 name = "dolev_yao"
-git = "https://github.com/rodrigobnogueira/dolev-yao-lean"
+git = "https://github.com/lean-crypto-proofs/dolev-yao-lean"
 rev = "main"
 ```
 
